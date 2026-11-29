@@ -94,10 +94,16 @@ download "$runtime_url" "$work/runtime"
 verify "$runtime_sha" "$work/runtime"
 chmod +x "$work/appimagetool"
 image="Amp-$version-x86_64.AppImage"
-# Extracting the build tool avoids requiring FUSE on the build host.
-ARCH=x86_64 VERSION="$version" "$work/appimagetool" --appimage-extract-and-run \
-    --no-appstream --runtime-file "$work/runtime" --comp zstd \
-    "$appdir" "$work/$image"
+release_repo=${GITHUB_REPOSITORY:-pricci1/ampcode-appimage}
+update_info="gh-releases-zsync|${release_repo%/*}|${release_repo#*/}|latest|Amp-*-x86_64.AppImage.zsync"
+# zsyncmake writes to the working directory. Extracting the tool avoids needing FUSE.
+(
+    cd "$work"
+    ARCH=x86_64 VERSION="$version" ./appimagetool --appimage-extract-and-run \
+        --no-appstream --runtime-file runtime --comp zstd --updateinformation "$update_info" \
+        Amp.AppDir "$image"
+)
+install -m 0644 "$work/$image.zsync" "$output_dir/$image.zsync"
 install -m 0755 "$work/$image" "$output_dir/$image"
 (
     cd "$output_dir"

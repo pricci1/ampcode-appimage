@@ -52,6 +52,8 @@ image="Amp-$version-x86_64.AppImage"
 printf 'test image\n' > "$work/dist/$image"
 printf 'test provenance\n' > "$work/dist/$image.build-info.txt"
 (cd "$work/dist" && sha256sum "$image" > "$image.sha256")
+image_sha1=$(printf 'test image\n' | sha1sum)
+printf 'URL: %s\nSHA-1: %s\n\n' "$image" "${image_sha1%% *}" > "$work/dist/$image.zsync"
 
 for state in missing draft published; do
     echo "$state" > "$MOCK_STATE"
@@ -80,11 +82,23 @@ done
 echo 'PASS: failed or ambiguous draft discovery prevents publication'
 
 echo missing > "$MOCK_STATE"
+mv "$work/dist/$image.zsync" "$work/"
+if "$root/release.sh" publish "$version" test-commit "$work/dist" >/dev/null 2>&1; then exit 1; fi
+[[ $(cat "$MOCK_STATE") == missing ]]
+echo 'PASS: missing update asset prevents release creation'
+
+printf 'URL: %s\nSHA-1: %040d\n\n' "$image" 1 > "$work/dist/$image.zsync"
+if "$root/release.sh" publish "$version" test-commit "$work/dist" >/dev/null 2>&1; then exit 1; fi
+[[ $(cat "$MOCK_STATE") == missing ]]
+mv "$work/$image.zsync" "$work/dist/"
+echo 'PASS: stale update asset prevents release creation'
+
+echo missing > "$MOCK_STATE"
 if MOCK_FAIL_UPLOAD=true "$root/release.sh" publish "$version" test-commit "$work/dist" >/dev/null; then exit 1; fi
 [[ $(cat "$MOCK_STATE") == draft ]]
 "$root/release.sh" publish "$version" test-commit "$work/dist" >/dev/null
 [[ $(cat "$MOCK_STATE") == published ]]
-for asset in "$image" "$image.sha256" "$image.build-info.txt"; do
+for asset in "$image" "$image.zsync" "$image.sha256" "$image.build-info.txt"; do
     cmp "$work/dist/$asset" "$MOCK_REMOTE/$asset"
 done
 echo 'PASS: failed uploads stay draft and a retry completes the release'

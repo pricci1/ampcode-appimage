@@ -67,6 +67,9 @@ jobs:
           image="Amp-$VERSION-x86_64.AppImage"
           # If upstream changed during the run, fail safely and retry next hour.
           test -s "dist/$image"
+          test "$("dist/$image" --appimage-updateinformation | tr -d '\000')" = \
+            "gh-releases-zsync|${GITHUB_REPOSITORY%/*}|${GITHUB_REPOSITORY#*/}|latest|Amp-*-x86_64.AppImage.zsync"
+          LC_ALL=C grep -aFxq "URL: $image" "dist/$image.zsync"
           (cd dist && sha256sum --check "$image.sha256")
           (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/dist/$image" --appimage-extract >/dev/null)
           cmp AppRun "$RUNNER_TEMP/squashfs-root/AppRun"

@@ -46,11 +46,17 @@ fi
 commit=${3:?Provide the commit used to build the image}
 output_dir=${4:-dist}
 image="Amp-$version-x86_64.AppImage"
-assets=("$output_dir/$image" "$output_dir/$image.sha256" "$output_dir/$image.build-info.txt")
+assets=("$output_dir/$image" "$output_dir/$image.zsync" "$output_dir/$image.sha256" "$output_dir/$image.build-info.txt")
 for asset in "${assets[@]}"; do
     [[ -s "$asset" ]] || { echo "Missing release asset: $asset" >&2; exit 1; }
 done
 (cd "$output_dir" && sha256sum --check "$image.sha256")
+# Gear Lever compares the zsync SHA-1 header with the installed AppImage.
+image_sha1=$(sha1sum < "$output_dir/$image")
+LC_ALL=C grep -aFxq "SHA-1: ${image_sha1%% *}" "$output_dir/$image.zsync" || {
+    echo "Update asset does not match $image" >&2
+    exit 1
+}
 
 if [[ $state == missing ]]; then
     gh release create "$tag" --repo "$GITHUB_REPOSITORY" --draft --target "$commit" \

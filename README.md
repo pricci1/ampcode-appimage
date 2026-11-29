@@ -33,14 +33,14 @@ Install [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever), drag the do
 flatpak run it.mijorus.gearlever --integrate ./Amp-*.AppImage
 ```
 
-For [GitHub updates](https://gearlever.mijorus.it/docs/github-updates/), set repo to `pricci1/ampcode-appimage` and release filename to `Amp-*-x86_64.AppImage`.
+Gear Lever detects [GitHub updates](https://gearlever.mijorus.it/docs/github-updates/) automatically for releases that include a `.zsync` asset. For older AppImages, download and integrate a newer release, or set the update source manually to `pricci1/ampcode-appimage` with release filename `Amp-*-x86_64.AppImage`.
 
 ## Build
 
 Requires x86-64 Linux, Bash, curl, GnuPG/gpgv, dpkg-deb, and GNU coreutils.
 
 ```sh
-./build.sh                  # Output: dist/ (AppImage, checksum, provenance)
+./build.sh                  # Output: dist/ (AppImage, .zsync, checksum, provenance)
 ./build.sh --check-version  # Verify signed metadata and print the current version
 ```
 
